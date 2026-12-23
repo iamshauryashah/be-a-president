@@ -25,7 +25,8 @@ export default {
    if(request.method!=="POST")return json({error:"Method not allowed"},405);
    const origin=request.headers.get("Origin");
    if(origin!==url.origin)return json({error:"Forbidden"},403);
-   if(!env.GEMINI_API_KEY)return json({error:"Adviser unavailable"},503);
+   const apiKey=env["Gemini-API-Key"]||env.GEMINI_API_KEY;
+   if(!apiKey)return json({error:"Adviser unavailable"},503);
    if(!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json"))return json({error:"JSON required"},415);
    if(Number(request.headers.get("Content-Length"))>2048)return json({error:"Request too large"},413);
    let data;
@@ -53,7 +54,7 @@ export default {
      const model=env.GEMINI_MODEL||"gemini-3.1-flash-lite";
      if(!/^gemini-[a-z0-9.-]+$/.test(model))return json({error:"Adviser unavailable"},503);
      const result=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
-       method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
+       method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
        body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.5,maxOutputTokens:512}}),
        signal:AbortSignal.timeout(12000)
      });
