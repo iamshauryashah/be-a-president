@@ -1,0 +1,30 @@
+{
+  "name": "be-a-president",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "ratelimits": [
+    {
+      "name": "ADVISER_RATE",
+      "namespace_id": "862723091",
+      "simple": {
+        "limit": 4,
+        "period": 60
+      }
+    },
+    {
+      "name": "ADVISER_SHARED_RATE",
+      "namespace_id": "862723092",
+      "simple": {
+        "limit": 15,
+        "period": 60
+      }
+    }
+  ]
+}
