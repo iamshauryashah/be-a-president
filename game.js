@@ -22,8 +22,188 @@ const executive=[
 ['Regulatory review','Review existing regulations for efficiency and public impact.',{economy:3,trust:-1},'Executive order'],
 ['Federal hiring reform','Improve recruitment and training across agencies.',{trust:3,deficit:12},'Executive order']];
 const departments=[['Secretary of State','Diplomacy and foreign policy','diplomacy'],['Treasury Secretary','Economic policy and federal finances','economy'],['Secretary of Defense','National security','security'],['Attorney General','Justice and government integrity','trust']];
+const nominees=[
+  [
+    {
+      "name": "Maya Ellison",
+      "background": "Career ambassador · 24 years in the foreign service",
+      "focus": "Coalition building",
+      "bonus": {
+        "diplomacy": 6,
+        "trust": 2
+      },
+      "monthly": {
+        "metric": "diplomacy",
+        "chance": 65
+      },
+      "support": 88
+    },
+    {
+      "name": "Daniel Okafor",
+      "background": "Former international trade negotiator",
+      "focus": "Economic diplomacy",
+      "bonus": {
+        "diplomacy": 4,
+        "economy": 5
+      },
+      "monthly": {
+        "metric": "economy",
+        "chance": 55
+      },
+      "support": 74
+    },
+    {
+      "name": "Elena Voss",
+      "background": "Former national security adviser",
+      "focus": "Strategic alliances",
+      "bonus": {
+        "diplomacy": 5,
+        "security": 5
+      },
+      "monthly": {
+        "metric": "security",
+        "chance": 60
+      },
+      "support": 58
+    }
+  ],
+  [
+    {
+      "name": "Lena Mercer",
+      "background": "Economics professor and former central bank researcher",
+      "focus": "Stable growth",
+      "bonus": {
+        "economy": 6,
+        "trust": 2
+      },
+      "monthly": {
+        "metric": "economy",
+        "chance": 65
+      },
+      "support": 86
+    },
+    {
+      "name": "Marcus Chen",
+      "background": "Former state budget director",
+      "focus": "Fiscal discipline",
+      "bonus": {
+        "economy": 3,
+        "deficit": -45
+      },
+      "monthly": {
+        "metric": "deficit",
+        "chance": 55,
+        "amount": -5
+      },
+      "support": 77
+    },
+    {
+      "name": "Amara Whitfield",
+      "background": "Former economic development commissioner",
+      "focus": "Public investment",
+      "bonus": {
+        "economy": 8,
+        "approval": 3,
+        "deficit": 25
+      },
+      "monthly": {
+        "metric": "economy",
+        "chance": 75
+      },
+      "support": 59
+    }
+  ],
+  [
+    {
+      "name": "Adrian Brooks",
+      "background": "Retired military officer and joint staff planner",
+      "focus": "Readiness",
+      "bonus": {
+        "security": 7,
+        "trust": 1
+      },
+      "monthly": {
+        "metric": "security",
+        "chance": 65
+      },
+      "support": 87
+    },
+    {
+      "name": "Priya Halden",
+      "background": "Former cybersecurity agency director",
+      "focus": "Critical infrastructure",
+      "bonus": {
+        "security": 6,
+        "economy": 3
+      },
+      "monthly": {
+        "metric": "security",
+        "chance": 75
+      },
+      "support": 70
+    },
+    {
+      "name": "Gabriel Reyes",
+      "background": "Former defense policy and arms-control negotiator",
+      "focus": "Alliance coordination",
+      "bonus": {
+        "security": 4,
+        "diplomacy": 6
+      },
+      "monthly": {
+        "metric": "diplomacy",
+        "chance": 60
+      },
+      "support": 60
+    }
+  ],
+  [
+    {
+      "name": "Nora Sinclair",
+      "background": "Former federal judge",
+      "focus": "Institutional integrity",
+      "bonus": {
+        "trust": 7,
+        "approval": 1
+      },
+      "monthly": {
+        "metric": "trust",
+        "chance": 65
+      },
+      "support": 90
+    },
+    {
+      "name": "Isaiah Bennett",
+      "background": "Former federal prosecutor and inspector general",
+      "focus": "Government accountability",
+      "bonus": {
+        "trust": 5,
+        "deficit": -30
+      },
+      "monthly": {
+        "metric": "trust",
+        "chance": 55
+      },
+      "support": 73
+    },
+    {
+      "name": "Sofia Marquez",
+      "background": "Former state attorney general and civil rights attorney",
+      "focus": "Public confidence",
+      "bonus": {
+        "trust": 5,
+        "approval": 5
+      },
+      "monthly": {
+        "metric": "approval",
+        "chance": 60
+      },
+      "support": 61
+    }
+  ]
+];
 let key='oval-office-v1',s,active='office',toastTimer;
-function fresh(name,party){return {name,party,month:0,ap:3,approval:55,economy:62,security:65,trust:57,diplomacy:63,deficit:850,influence:55,house:222,senate:51,issue:0,resolved:false,used:[],passed:[],vetoed:[],pending:null,record:[],approvalHistory:[55],cabinet:[false,false,false,false],budget:'Balanced',ended:false,midterms:false};}
+function fresh(name,party){return {name,party,month:0,ap:3,approval:55,economy:62,security:65,trust:57,diplomacy:63,deficit:850,influence:55,house:222,senate:51,issue:0,resolved:false,used:[],passed:[],vetoed:[],pending:null,record:[],approvalHistory:[55],cabinet:[false,false,false,false],cabinetAttempts:{},budget:'Balanced',ended:false,midterms:false};}
 try{s=JSON.parse(localStorage.getItem(key))}catch(e){} if(!s)s=fresh('President','Independent');
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}}
 function esc(v){return String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}
@@ -42,10 +222,37 @@ const worldActions=[['Host an allied summit','Coordinate trade, security and dip
 function voteChance(b){return clamp(b[3]+(s.house-218)*.45+(s.senate-50)*1.7+(s.influence-50)*.45+(s.approval-50)*.25,12,95)}
 function introduce(i){if(s.pending||s.passed.includes(i)||s.vetoed.includes(i)||s.ap<=0||s.ended)return;s.ap--;let b=bills[i],chance=voteChance(b);s.influence=clamp(s.influence-7);let house=Math.random()*100<chance,senate=Math.random()*100<clamp(chance+4,0,98);if(house&&senate){s.pending=i;log(b[0],'Passed both chambers. Awaiting presidential signature.');notify('Congress passed the bill. It is on your desk.')}else{log(b[0],(house?'House passed':'House rejected')+' · '+(senate?'Senate passed':'Senate rejected')+'. Bill failed.');notify('Bill failed in Congress. You may try again next month.');s.used.push('bill'+i)} save();render()}
 function sign(yes){if(s.pending===null||s.ended)return;let i=s.pending,b=bills[i];if(yes){effects(b[2]);s.passed.push(i);log('Signed: '+b[0],describe(b[2]));notify('Signed into law. '+describe(b[2]));}else{s.vetoed.push(i);effects({influence:-7,trust:-2});log('Vetoed: '+b[0],'Returned to Congress. Political capital −7, trust −2.');notify('Bill vetoed.')}s.pending=null;save();render()}
-function appoint(i){if(s.cabinet[i]||s.ap<=0||s.ended)return;s.ap--;let d=departments[i];if(Math.random()*100<clamp(75+(s.senate-50)*2+(s.influence-50)*.35,20,98)){s.cabinet[i]=true;effects({[d[2]]:5,trust:1});log('Confirmed: '+d[0], 'Senate approved your nominee. '+d[2]+' +5.');notify('Nominee confirmed.')}else{effects({influence:-4});log('Nominee rejected: '+d[0],'Senate rejected the nomination.');notify('Senate rejected your nominee. You may nominate again.')}save();render()}
+function currentNominee(i){return typeof s.cabinet[i]==='string'?nominees[i].find(n=>n.name===s.cabinet[i]):null}
+function confirmationChance(n){return clamp(n.support+(s.senate-50)*2+(s.influence-50)*.35,15,98)}
+function nomineeTried(i,j){return s.cabinetAttempts?.[i+':'+j]===s.month}
+function monthlyCabinetEffect(n){return (n.monthly.amount??1)}
+function monthlyCabinetDescription(n){return n.monthly.chance+'% monthly chance: '+describe({[n.monthly.metric]:monthlyCabinetEffect(n)})}
+function chooseNominee(i){
+  if(s.ended||s.cabinet[i]||!nominees[i])return;
+  const d=departments[i];
+  openModal('<div class="tag">Cabinet nomination · No action cost</div><h2>'+esc(d[0])+'</h2><p>Choose a nominee. The Senate votes on confirmation. A rejected nominee can be reconsidered next month.</p><div class="choices">'+nominees[i].map((n,j)=>'<div class="action"><div class="tag">'+esc(n.focus)+'</div><h3>'+esc(n.name)+'</h3><p>'+esc(n.background)+'</p><small class="gold">On confirmation: '+esc(describe(n.bonus))+'</small><small class="muted">'+esc(monthlyCabinetDescription(n))+'</small><div class="track" style="width:100%"><i style="width:'+Math.round(confirmationChance(n))+'%"></i></div><small>Senate confirmation chance: '+Math.round(confirmationChance(n))+'%</small><button class="primary" onclick="appoint('+i+','+j+')" '+(nomineeTried(i,j)?'disabled':'')+'>'+(nomineeTried(i,j)?'Rejected this month':'Nominate '+esc(n.name))+'</button></div>').join('')+'</div><button class="ghost" style="width:100%;margin-top:14px" onclick="closeModal()">Return to Cabinet</button>')
+}
+function appoint(i,j){
+  if(s.ended||s.cabinet[i]||!nominees[i]?.[j]||nomineeTried(i,j))return;
+  const d=departments[i],n=nominees[i][j];
+  s.cabinetAttempts??={};
+  s.cabinetAttempts[i+':'+j]=s.month;
+  if(Math.random()*100<confirmationChance(n)){
+    s.cabinet[i]=n.name;
+    effects(n.bonus);
+    log('Confirmed: '+d[0],n.name+' · '+describe(n.bonus));
+    closeModal();notify(n.name+' confirmed by the Senate.');
+  }else{
+    effects({influence:-4});
+    log('Nominee rejected: '+d[0],n.name+' was rejected by the Senate. Political capital −4.');
+    notify(n.name+' was rejected. Choose another nominee or wait until next month.');
+    chooseNominee(i);
+  }
+  save();render();
+}
 function budget(mode){if(s.used.includes('budget')||s.ap<=0||s.ended)return;let e=mode==='Investment'?{deficit:95,economy:5,approval:3}:mode==='Austerity'?{deficit:-100,economy:-3,approval:-3}:{deficit:-25,trust:2,economy:1};if(use(e,'Budget proposal: '+mode)){s.budget=mode;s.used.push('budget');save();render();notify('Budget proposal implemented by simplified congressional process.')}}
 function advance(){if(s.ended)return;if(s.pending!==null){notify('Sign or veto the bill awaiting your decision first.');tab('congress');return}if(!s.resolved){openModal('<div class="tag">Unresolved briefing</div><h2>Leave this issue unresolved?</h2><p>Skipping a presidential decision costs 3 approval and 2 trust.</p><div class="actions"><button onclick="closeModal()">Return to brief</button><button class="primary" onclick="closeModal();next()">Advance anyway</button></div>');return}next()}
-function next(){if(s.ended)return;if(!s.resolved){effects({approval:-3,trust:-2});log('Briefing left unresolved',issues[s.issue][1]);}let drift=(s.economy-60)/20+(s.trust-55)/30-(s.deficit-850)/500;effects({approval:Math.round(drift+(Math.random()-.5)*3),economy:Math.round((Math.random()-.5)*4),influence:3});s.cabinet.forEach((ok,i)=>{if(ok&&Math.random()<.4)effects({[departments[i][2]]:1})});s.approvalHistory.push(s.approval);if(s.month===47){s.ended=true;let score=Math.round(s.approval*.40+s.economy*.18+s.trust*.17+s.security*.12+s.diplomacy*.13);log('Term concluded','Legacy score '+score+'/100. '+(s.approval>=50?'Re-elected':'Defeated at the polls'));save();render();endModal();return} s.month++;s.ap=3;s.used=[];s.resolved=false;let old=s.issue;do{s.issue=Math.floor(Math.random()*issues.length)}while(s.issue===old);if(s.month===22&&!s.midterms){s.midterms=true;let swing=Math.round((s.approval-50)*.9+(Math.random()-.5)*12);s.house=clamp(218+swing,170,270);s.senate=clamp(50+Math.round(swing/8),40,60);log('Midterm elections','Your governing coalition now holds '+s.house+' House seats and '+s.senate+' Senate seats.');notify('Midterms: '+s.house+' House / '+s.senate+' Senate seats.')}save();tab('office')}
+function next(){if(s.ended)return;if(!s.resolved){effects({approval:-3,trust:-2});log('Briefing left unresolved',issues[s.issue][1]);}let drift=(s.economy-60)/20+(s.trust-55)/30-(s.deficit-850)/500;effects({approval:Math.round(drift+(Math.random()-.5)*3),economy:Math.round((Math.random()-.5)*4),influence:3});s.cabinet.forEach((ok,i)=>{if(!ok)return;const n=currentNominee(i);if(n){if(Math.random()*100<n.monthly.chance)effects({[n.monthly.metric]:monthlyCabinetEffect(n)})}else if(Math.random()<.4)effects({[departments[i][2]]:1})});s.approvalHistory.push(s.approval);if(s.month===47){s.ended=true;let score=Math.round(s.approval*.40+s.economy*.18+s.trust*.17+s.security*.12+s.diplomacy*.13);log('Term concluded','Legacy score '+score+'/100. '+(s.approval>=50?'Re-elected':'Defeated at the polls'));save();render();endModal();return} s.month++;s.ap=3;s.used=[];s.resolved=false;let old=s.issue;do{s.issue=Math.floor(Math.random()*issues.length)}while(s.issue===old);if(s.month===22&&!s.midterms){s.midterms=true;let swing=Math.round((s.approval-50)*.9+(Math.random()-.5)*12);s.house=clamp(218+swing,170,270);s.senate=clamp(50+Math.round(swing/8),40,60);log('Midterm elections','Your governing coalition now holds '+s.house+' House seats and '+s.senate+' Senate seats.');notify('Midterms: '+s.house+' House / '+s.senate+' Senate seats.')}save();tab('office')}
 function stat(k){let [name,unit]=metrics[k],v=s[k],color=k==='deficit'?(v>1100?'bad':'gold'):v>=65?'good':v<45?'bad':'';return '<div class="stat"><div class="label">'+name+'</div><div class="v '+color+'">'+(k==='deficit'?'$'+v+'B':v+(k==='approval'?'%':''))+'</div><small>'+(k==='deficit'?'Fiscal year estimate':k==='approval'?'National polling':'Index out of 100')+'</small><div class="track"><i style="width:'+clamp(k==='deficit'?v/15:v)+'%;background:'+(color==='good'?'var(--good)':color==='bad'?'var(--bad)':'var(--gold)')+'"></i></div></div>'}
 function actionCards(list){return '<div class="actions">'+list.map(a=>'<div class="action"><div class="tag">'+a[3]+'</div><h3>'+a[0]+'</h3><p>'+a[1]+'</p><small class="gold">'+describe(a[2])+'</small><button '+(s.ap<=0||s.ended||s.used.includes(a[0])?'disabled':'')+' onclick="act('+JSON.stringify(a[0]).replace(/"/g,'&quot;')+')">'+(s.used.includes(a[0])?'Completed this month':'Authorize · 1 action')+'</button></div>').join('')+'</div>'}
 function section(title,sub){return '<div class="titleline"><h2>'+title+'</h2><p>'+sub+'</p></div>'}
@@ -86,7 +293,12 @@ async function askAdviser(){
 function office(){let i=issues[s.issue];return section('Your daily brief','One urgent decision each month')+'<div class="grid"><div class="panel inbox"><div class="eventtype">'+(s.resolved?'Decision recorded':i[0])+'</div><h3>'+i[1]+'</h3><p>'+i[2]+'</p>'+(s.resolved?'<div class="good">✓ Your administration has responded.</div>':'<div class="choices">'+i[3].map((a,j)=>'<button class="choice" onclick="choice('+j+')" '+(s.ap<=0||s.ended?'disabled':'')+'><b>'+a[0]+'</b><small>'+a[1]+'</small><span>'+describe(a[2])+'</span></button>').join('')+'</div>')+'</div><div class="panel"><div class="tag">White House situation report</div><h2 style="margin-top:8px">Latest developments</h2>'+news()+(s.pending!==null?'<button class="primary" onclick="tab(\'congress\')">Review bill on your desk</button>':'')+adviserPanel()+'</div></div>'+section('Executive desk','Issue directives within executive authority')+actionCards(executive)}
 function congress(){let pb=s.pending===null?'':'<div class="panel inbox"><div class="tag">Passed by Congress · Awaiting signature</div><h2>'+bills[s.pending][0]+'</h2><p>'+bills[s.pending][1]+'</p><p class="gold">'+describe(bills[s.pending][2])+'</p><div class="actions"><button class="primary" onclick="sign(true)">Sign into law</button><button onclick="sign(false)">Veto bill</button></div></div>';return section('Capitol Hill','Political capital: '+s.influence+'/100')+'<div class="grid"><div class="panel"><h2>House of Representatives</h2><div class="congressbar"><i class="party" style="width:'+s.house/435*100+'%"></i><i class="opposition" style="flex:1"></i></div><b>'+s.house+' coalition seats</b> · '+(435-s.house)+' opposition<p>218 votes typically needed for passage.</p></div><div class="panel"><h2>Senate</h2><div class="congressbar"><i class="party" style="width:'+s.senate+'%"></i><i class="opposition" style="flex:1"></i></div><b>'+s.senate+' coalition seats</b> · '+(100-s.senate)+' opposition<p>Rules and negotiations are simplified.</p></div></div>'+pb+section('Legislative agenda','Propose bills; Congress votes independently')+'<div class="actions">'+bills.map((b,i)=>'<div class="action"><div class="tag">'+(s.passed.includes(i)?'Enacted':s.vetoed.includes(i)?'Vetoed':'Legislation')+'</div><h3>'+b[0]+'</h3><p>'+b[1]+'</p><small class="gold">'+describe(b[2])+'</small><small class="muted">Estimated House support: '+Math.round(voteChance(b))+'%</small><button '+(s.pending!==null||s.ap<=0||s.ended||s.passed.includes(i)||s.vetoed.includes(i)||s.used.includes('bill'+i)?'disabled':'')+' onclick="introduce('+i+')">'+(s.passed.includes(i)?'Signed into law':s.vetoed.includes(i)?'Vetoed':'Introduce bill · 1 action')+'</button></div>').join('')+'</div>'}
 function economy(){return section('Economic policy','Your budget approach: '+s.budget)+'<div class="grid"><div class="panel"><h2>Federal finances</h2><div class="budgetline"><span>Projected annual deficit</span><b class="gold">$'+s.deficit+'B</b></div><div class="budgetline"><span>Economic health</span><b>'+s.economy+'/100</b></div><div class="budgetline"><span>Political capital</span><b>'+s.influence+'/100</b></div><p>Spending increases the annual deficit estimate. Growth and trust affect your approval over time.</p></div><div class="panel"><h2>Budget proposal</h2><p>Choose a fiscal approach for the month. Congressional budget negotiations are abstracted in this simulation.</p><div class="choices">'+[['Investment','Expand public investment and services.','+95B deficit · +5 economy'],['Balanced','Target efficiencies while protecting programs.','−25B deficit · +2 trust'],['Austerity','Cut spending to reduce the deficit.','−100B deficit · −3 approval']].map(b=>'<button class="choice" '+(s.ap<=0||s.used.includes('budget')||s.ended?'disabled':'')+' onclick="budget(\''+b[0]+'\')"><b>'+b[0]+'</b><small>'+b[1]+'</small><span>'+b[2]+'</span></button>').join('')+'</div></div></div>'+section('Economic legislation','For major changes, work with Congress')+'<button onclick="tab(\'congress\')">View legislative agenda</button>'}
-function cabinet(){return section('Cabinet nominations','Your nominees need Senate confirmation')+'<div class="actions">'+departments.map((d,i)=>'<div class="action"><div class="tag">'+(s.cabinet[i]?'Confirmed':'Acting secretary')+'</div><h3>'+d[0]+'</h3><p>'+d[1]+'. Confirmed leadership periodically improves this metric.</p><button onclick="appoint('+i+')" '+(s.cabinet[i]||s.ap<=0||s.ended?'disabled':'')+'>'+(s.cabinet[i]?'Confirmed by Senate':'Nominate · 1 action')+'</button></div>').join('')+'</div>'}
+function cabinet(){
+  return section('Cabinet nominations','Senate confirmation · No action cost')+'<div class="actions">'+departments.map((d,i)=>{
+    const n=currentNominee(i),confirmed=Boolean(s.cabinet[i]),available=nominees[i].filter((_,j)=>!nomineeTried(i,j)).length;
+    return '<div class="action"><div class="tag">'+(confirmed?'Confirmed':'Vacant · Acting official')+'</div><h3>'+d[0]+'</h3><p>'+d[1]+'.</p>'+(n?'<h3 style="color:var(--gold)">'+esc(n.name)+'</h3><small>'+esc(n.background)+'</small><small class="gold">'+esc(n.focus)+'</small><small class="muted">'+esc(monthlyCabinetDescription(n))+'</small>':confirmed?'<small class="good">Previously confirmed · 40% monthly chance: '+esc(describe({[d[2]]:1}))+'</small>':'<small class="muted">'+available+' of '+nominees[i].length+' candidates available this month</small>')+'<button onclick="chooseNominee('+i+')" '+(confirmed||s.ended||available===0?'disabled':'')+'>'+(confirmed?'Confirmed by Senate':available===0?'New nominations next month':'Review candidates · Free')+'</button></div>'
+  }).join('')+'</div>'
+}
 function record(){return section('Presidential archive','All decisions in your term')+'<div class="panel"><h2>Approval history</h2><div class="history" aria-label="Monthly approval history">'+s.approvalHistory.map(v=>'<div title="'+v+'%" style="height:'+v+'%"></div>').join('')+'</div><p>Starting 55% · Current '+s.approval+'%</p><div class="line"></div><h2>Official record</h2><p>'+s.passed.length+' bills signed · '+s.vetoed.length+' vetoes · '+s.cabinet.filter(Boolean).length+' confirmed cabinet secretaries</p>'+(s.record.length?'<table class="table"><thead><tr><th>Date</th><th>Action</th><th>Result</th></tr></thead><tbody>'+s.record.map(r=>'<tr><td>'+esc(r.date)+'</td><td>'+esc(r.title)+'</td><td>'+esc(r.detail)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Your presidential decisions will appear here.</div>')+'</div>'}
 function render(){document.getElementById('date').textContent=date();document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.tab===active));let content={office,congress,economy,cabinet,world:()=>section('Situation Room','Diplomatic and national security decisions')+actionCards(worldActions),public:()=>section('Public affairs','Communicate and negotiate to maintain support')+actionCards(publicActions),record}[active]();document.getElementById('main').innerHTML='<div class="hero"><div><div class="label" style="color:var(--gold)">'+(s.ended?'Term complete':'The White House · Washington, D.C.')+'</div><h1>'+(s.ended?'Your presidential legacy':'Good morning, '+esc(s.name)+'.')+'</h1><p>'+(s.ended?'Review your record and start a new administration.':'The country is looking to you for leadership.')+'</p></div><div class="term"><div class="label">Term progress</div><strong>Month '+(s.month+1)+' / 48</strong><div class="track"><i style="width:'+((s.month+1)/48*100)+'%"></i></div><small>'+esc(s.party)+' administration · Year '+(1+Math.floor(s.month/12))+'</small></div></div><div class="stats">'+Object.keys(metrics).map(stat).join('')+'</div>'+content+'<div class="bottom"><div><div class="points">'+[0,1,2].map(i=>'<i class="dot '+(i>=s.ap?'used':'')+'"></i>').join('')+' <b>'+s.ap+' / 3 actions remaining</b></div><small class="muted">Your progress saves automatically in this browser.</small></div><button class="primary" onclick="'+(s.ended?'endModal()':'advance()')+'">'+(s.ended?'View term results':s.month===47?'Conclude term':'Advance month')+'</button></div>'}
 function openModal(html){document.getElementById('modal').innerHTML=html;document.getElementById('modalwrap').classList.remove('hidden')}
@@ -94,6 +306,6 @@ function closeModal(){document.getElementById('modalwrap').classList.add('hidden
 function newForm(){openModal('<div class="tag">Inauguration · January 2029</div><h2>Take the oath of office</h2><p>Lead the United States through a fictional four-year term. Your choices determine how the country fares and whether you win re-election.</p><label class="field">How should your staff address you?<input id="name" maxlength="35" value="President" autocomplete="off"></label><label class="field">Political affiliation<select id="party"><option>Independent</option><option>Democratic</option><option>Republican</option></select></label><button class="primary" style="width:100%" onclick="start()">Begin your presidency</button>')}
 function start(){adviserResult=null;let n=document.getElementById('name').value.trim()||'President',p=document.getElementById('party').value;s=fresh(n,p);log('Inauguration','Sworn into office for a four-year term.');save();closeModal();tab('office')}
 function resetAsk(){openModal('<h2>Start a new term?</h2><p>This will replace your current saved presidency.</p><div class="actions"><button onclick="closeModal()">Keep playing</button><button class="primary" onclick="newForm()">Start new game</button></div>')}
-function help(){openModal('<div class="tag">Presidential handbook</div><h2>How to govern</h2><p>Every month you receive a new briefing and three actions. Respond to crises, issue executive orders, propose legislation, negotiate, appoint cabinet officials and conduct diplomacy.</p><ul><li>Congress independently votes on bills; sign or veto those that pass.</li><li>Cabinet nominees require Senate confirmation.</li><li>Political capital improves your ability to get legislation passed.</li><li>At month 23, midterm elections alter your congressional coalition.</li><li>After 48 months, approval determines your simulated re-election result and your metrics determine your legacy score.</li></ul><p>This is a simplified fictional strategy game, not an exact model of U.S. laws or elections.</p><button class="primary" onclick="closeModal()">Return to office</button>')}
+function help(){openModal('<div class="tag">Presidential handbook</div><h2>How to govern</h2><p>Every month you receive a new briefing and three actions. Respond to crises, issue executive orders, propose legislation, negotiate, appoint cabinet officials and conduct diplomacy.</p><ul><li>Congress independently votes on bills; sign or veto those that pass.</li><li>Choose from unique cabinet nominees, each with different benefits and confirmation chances. Nominations do not use monthly actions.</li><li>Political capital improves your ability to get legislation passed.</li><li>At month 23, midterm elections alter your congressional coalition.</li><li>After 48 months, approval determines your simulated re-election result and your metrics determine your legacy score.</li></ul><p>This is a simplified fictional strategy game, not an exact model of U.S. laws or elections.</p><button class="primary" onclick="closeModal()">Return to office</button>')}
 function endModal(){let score=Math.round(s.approval*.4+s.economy*.18+s.trust*.17+s.security*.12+s.diplomacy*.13);openModal('<div class="tag">Term concluded</div><h2>'+(s.approval>=50?'You won re-election!':'You lost re-election')+'</h2><p>Your final approval was '+s.approval+'%. Your legacy score:</p><div style="font:68px Georgia,serif;color:var(--gold)">'+score+'<span style="font-size:25px">/100</span></div><p>'+s.passed.length+' bills signed into law · '+s.cabinet.filter(Boolean).length+' cabinet secretaries confirmed.</p><div class="actions"><button onclick="closeModal();tab(\'record\')">Review record</button><button class="primary" onclick="newForm()">New presidency</button></div>')}
 render();if(!localStorage.getItem(key))newForm();
